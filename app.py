@@ -6,6 +6,7 @@ sys.path.insert(0, os.getcwd())
 sys.path.append(os.path.join(os.path.dirname(__file__), 'sd-scripts'))
 import subprocess
 import gradio as gr
+import gradio_client.utils as gradio_client_utils
 from PIL import Image
 import torch
 import uuid
@@ -21,7 +22,24 @@ from argparse import Namespace
 import train_network
 import toml
 import re
+from datetime import datetime
 MAX_IMAGES = 150
+
+
+# Gradio 4.x can crash while rendering the landing page if a component schema
+# contains JSON Schema boolean values such as `additionalProperties: true`.
+# FluxGym does not rely on the auto-generated API type hints, so coerce those
+# boolean schemas to a generic type and keep the UI bootable.
+_original_json_schema_to_python_type = gradio_client_utils._json_schema_to_python_type
+
+
+def _patched_json_schema_to_python_type(schema, defs):
+    if isinstance(schema, bool):
+        return "Any"
+    return _original_json_schema_to_python_type(schema, defs)
+
+
+gradio_client_utils._json_schema_to_python_type = _patched_json_schema_to_python_type
 
 with open('models.yaml', 'r') as file:
     models = yaml.safe_load(file)
@@ -374,6 +392,13 @@ def resolve_path_without_quotes(p):
     norm_path = os.path.normpath(os.path.join(current_dir, p))
     return norm_path
 
+
+def format_runner_log_entry(entry):
+    timestamp = getattr(entry, "timestamp", "")
+    level = getattr(entry, "level", "INFO")
+    message = getattr(entry, "message", str(entry))
+    return f"[{timestamp}] [{level}] {message}"
+
 def gen_sh(
     base_model,
     output_name,
@@ -450,7 +475,9 @@ def gen_sh(
     clip_path = resolve_path("models/clip/clip_l.safetensors")
     t5_path = resolve_path("models/clip/t5xxl_fp16.safetensors")
     ae_path = resolve_path("models/vae/ae.sft")
-    sh = f"""accelerate launch {line_break}
+    sh = f"""TOKENIZERS_PARALLELISM=false {line_break}
+  PYTHONUNBUFFERED=1 {line_break}
+  accelerate launch {line_break}
   --mixed_precision bf16 {line_break}
   --num_cpu_threads_per_process 1 {line_break}
   sd-scripts/flux_train_network.py {line_break}
@@ -606,6 +633,11 @@ def start_training(
         file.write(sample_prompts)
     gr.Info(f"Generated sample_prompts.txt")
 
+    logs_dir = resolve_path_without_quotes(f"outputs/{output_name}/logs")
+    os.makedirs(logs_dir, exist_ok=True)
+    log_timestamp = datetime.utcnow().strftime("%Y%m%d-%H%M%S")
+    log_path = resolve_path_without_quotes(f"outputs/{output_name}/logs/train-{log_timestamp}.log")
+
     # Train
     if sys.platform == "win32":
         command = sh_filepath
@@ -619,8 +651,19 @@ def start_training(
     runner = LogsViewRunner()
     cwd = os.path.dirname(os.path.abspath(__file__))
     gr.Info(f"Started training")
-    yield from runner.run_command([command], cwd=cwd)
+    with open(log_path, "w", encoding="utf-8") as log_file:
+        log_file.write("# FluxGym train log\n")
+        log_file.write(f"# lora_name: {lora_name}\n")
+        log_file.write(f"# started_at_utc: {datetime.utcnow().isoformat()}Z\n")
+        log_file.write(f"# command: {command}\n\n")
+        for logs in runner.run_command([command], cwd=cwd):
+            if logs:
+                log_file.write(format_runner_log_entry(logs[-1]) + "\n")
+                log_file.flush()
+            yield logs
     yield runner.log(f"Runner: {runner}")
+    with open(log_path, "a", encoding="utf-8") as log_file:
+        log_file.write(format_runner_log_entry(runner.logs[-1]) + "\n")
 
     # Generate Readme
     config = toml.loads(train_config)

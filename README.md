@@ -106,6 +106,21 @@ This will create an `env` folder right below the `fluxgym` folder:
   /env
 ```
 
+For the most reliable install, put the GPU-specific PyTorch build in the venv first.
+
+If you're on an NVIDIA RTX 50-series GPU (5090, etc.):
+
+```
+pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu128
+pip install -U bitsandbytes
+```
+
+For other NVIDIA GPUs:
+
+```
+pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+```
+
 Now go to the `sd-scripts` folder and install dependencies to the activated environment:
 
 ```
@@ -113,25 +128,14 @@ cd sd-scripts
 pip install -r requirements.txt
 ```
 
-Now come back to the root folder and install the app dependencies:
+Now come back to the root folder and install the FluxGym app overlay dependencies:
 
 ```
 cd ..
 pip install -r requirements.txt
 ```
 
-Finally, install pytorch Nightly:
-
-```
-pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
-```
-
-Or, in case of NVIDIA RTX 50-series (5090, etc.) you will need to install cu128 torch and update bitsandbytes to the latest:
-
-```
-pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu128
-pip install -U bitsandbytes
-```
+The root `requirements.txt` now only contains FluxGym-specific UI packages, so it no longer overrides the shared `sd-scripts` versions of `diffusers`, `transformers`, `accelerate`, or `huggingface-hub`.
 
 
 # Start

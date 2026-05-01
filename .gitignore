@@ -1,0 +1,25 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+env/
+.venv/
+venv/
+
+# Local datasets and training outputs
+datasets/
+outputs/
+
+# Local model weights
+models/
+!models.yaml
+
+# Nested repo / local dependencies
+sd-scripts/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

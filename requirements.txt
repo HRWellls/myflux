@@ -1,36 +1,19 @@
-safetensors
-git+https://github.com/huggingface/diffusers.git
+# FluxGym app overlay requirements.
+#
+# Install order:
+# 1. Install PyTorch for your GPU / CUDA first.
+# 2. Install sd-scripts/requirements.txt.
+# 3. Install this file to add the FluxGym UI dependencies.
+#
+# Shared training stack packages such as diffusers / transformers /
+# accelerate / huggingface-hub are intentionally not pinned here anymore.
+# sd-scripts owns those versions to avoid pip backtracking across two
+# incompatible requirement sets.
+gradio==4.44.1
+fastapi==0.112.4
+starlette==0.38.6
 gradio_logsview@https://huggingface.co/spaces/cocktailpeanut/gradio_logsview/resolve/main/gradio_logsview-0.0.17-py3-none-any.whl
-transformers==4.49.0
-lycoris-lora==1.8.3
-flatten_json
 pyyaml
-oyaml
-tensorboard
-kornia
-invisible-watermark
-einops
-accelerate
-toml
-albumentations
-pydantic
-omegaconf
-k-diffusion
-open_clip_torch
-timm
-prodigyopt
-controlnet_aux==0.0.7
-python-dotenv
-bitsandbytes
-hf_transfer
-lpips
-pytorch_fid
-optimum-quanto
-sentencepiece
-huggingface_hub
-peft==0.17.1
-gradio
 python-slugify
-imagesize
-pydantic==2.9.2
-starlette==0.50.0
+hf_transfer
+lycoris-lora==1.8.3
